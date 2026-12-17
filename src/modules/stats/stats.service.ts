@@ -1,6 +1,7 @@
 import { Types } from "mongoose";
 import { Order } from "../order/order.model";
 import { Product } from "../product/product.model";
+import { User } from "../user/user.model";
 import { buildMeta } from "../../utils/pagination";
 
 const COMMISSION_RATE = 0.1; // platform keeps 10%, seller gets 90%
@@ -9,8 +10,10 @@ const round = (value: number) => Math.round(value * 100) / 100;
 
 const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-// the aggregation only returns months that had sales; the chart needs every month, zeros included
-const fillMonths = (rows: { _id: { y: number; m: number }; sales: number; gross: number }[], count = 6) => {
+type MonthRow = { _id: { y: number; m: number }; sales: number; gross: number };
+
+// the aggregation only returns months that had activity; the charts need every month, zeros included
+const fillMonths = (rows: MonthRow[], count = 6) => {
   const now = new Date();
   return Array.from({ length: count }, (_, i) => {
     const date = new Date(now.getFullYear(), now.getMonth() - (count - 1 - i), 1);
@@ -23,6 +26,13 @@ const fillMonths = (rows: { _id: { y: number; m: number }; sales: number; gross:
       earnings: round(gross * (1 - COMMISSION_RATE)),
     };
   });
+};
+
+const sixMonthsBack = () => {
+  const date = new Date();
+  date.setMonth(date.getMonth() - 5, 1);
+  date.setHours(0, 0, 0, 0);
+  return date;
 };
 
 const getBuyerStats = async (buyerId: string) => {
@@ -84,9 +94,7 @@ const sellerItemsPipeline = (seller: Types.ObjectId) => [
 
 const getSellerStats = async (sellerId: string) => {
   const seller = new Types.ObjectId(sellerId);
-  const sixMonthsAgo = new Date();
-  sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 5, 1);
-  sixMonthsAgo.setHours(0, 0, 0, 0);
+  const since = sixMonthsBack();
 
   const [statusCounts, ratingResult, salesResult] = await Promise.all([
     Product.aggregate([{ $match: { seller } }, { $group: { _id: "$status", count: { $sum: 1 } } }]),
@@ -106,7 +114,7 @@ const getSellerStats = async (sellerId: string) => {
         $facet: {
           totals: [{ $group: { _id: null, unitsSold: { $sum: 1 }, gross: { $sum: "$items.price" } } }],
           monthly: [
-            { $match: { paidAt: { $gte: sixMonthsAgo } } },
+            { $match: { paidAt: { $gte: since } } },
             {
               $group: {
                 _id: { y: { $year: "$paidAt" }, m: { $month: "$paidAt" } },
@@ -219,7 +227,7 @@ const getSellerEarnings = async (sellerId: string) => {
     commission: round(gross * COMMISSION_RATE),
     netEarnings: round(gross * (1 - COMMISSION_RATE)),
     totalSales: result.totals[0]?.sales ?? 0,
-    history: result.history.map((row: { _id: { y: number; m: number }; sales: number; gross: number }) => ({
+    history: result.history.map((row: MonthRow) => ({
       month: `${MONTH_NAMES[row._id.m - 1]} ${row._id.y}`,
       sales: row.sales,
       gross: round(row.gross),
@@ -229,4 +237,85 @@ const getSellerEarnings = async (sellerId: string) => {
   };
 };
 
-export const StatsService = { getBuyerStats, getSellerStats, getSellerSales, getSellerEarnings };
+const getAdminStats = async () => {
+  const since = sixMonthsBack();
+
+  const [userCounts, productCounts, pendingSellers, orderTotals, monthlySales, registrations, categories] =
+    await Promise.all([
+      User.aggregate([{ $group: { _id: "$role", count: { $sum: 1 } } }]),
+      Product.aggregate([{ $group: { _id: "$status", count: { $sum: 1 } } }]),
+      User.countDocuments({ "sellerApplication.status": "pending" }),
+      Order.aggregate([
+        {
+          $group: {
+            _id: null,
+            total: { $sum: 1 },
+            paid: { $sum: { $cond: [{ $eq: ["$paymentStatus", "paid"] }, 1, 0] } },
+            // only stripe-verified orders count toward revenue
+            revenue: { $sum: { $cond: [{ $eq: ["$paymentStatus", "paid"] }, "$total", 0] } },
+          },
+        },
+      ]),
+      Order.aggregate([
+        { $match: { paymentStatus: "paid", paidAt: { $gte: since } } },
+        {
+          $group: {
+            _id: { y: { $year: "$paidAt" }, m: { $month: "$paidAt" } },
+            sales: { $sum: 1 },
+            gross: { $sum: "$total" },
+          },
+        },
+      ]),
+      User.aggregate([
+        { $match: { createdAt: { $gte: since } } },
+        {
+          $group: {
+            _id: { y: { $year: "$createdAt" }, m: { $month: "$createdAt" } },
+            sales: { $sum: 1 },
+            gross: { $sum: 0 },
+          },
+        },
+      ]),
+      Product.aggregate([
+        { $match: { status: "approved" } },
+        { $group: { _id: "$category", count: { $sum: 1 } } },
+        { $lookup: { from: "categories", localField: "_id", foreignField: "_id", as: "category" } },
+        { $unwind: "$category" },
+        { $project: { _id: 0, name: "$category.name", count: 1 } },
+        { $sort: { count: -1 } },
+      ]),
+    ]);
+
+  const users = Object.fromEntries(userCounts.map((row) => [row._id, row.count])) as Record<string, number>;
+  const products = Object.fromEntries(productCounts.map((row) => [row._id, row.count])) as Record<string, number>;
+  const revenue = round(orderTotals[0]?.revenue ?? 0);
+
+  return {
+    users: {
+      total: Object.values(users).reduce((sum, n) => sum + n, 0),
+      admins: users.admin ?? 0,
+      sellers: users.seller ?? 0,
+      buyers: users.buyer ?? 0,
+    },
+    products: {
+      total: Object.values(products).reduce((sum, n) => sum + n, 0),
+      approved: products.approved ?? 0,
+      pending: products.pending ?? 0,
+    },
+    pendingApprovals: { products: products.pending ?? 0, sellers: pendingSellers },
+    orders: { total: orderTotals[0]?.total ?? 0, paid: orderTotals[0]?.paid ?? 0 },
+    grossRevenue: revenue,
+    platformEarnings: round(revenue * COMMISSION_RATE),
+    monthlySales: fillMonths(monthlySales).map(({ month, sales, gross }) => ({ month, orders: sales, revenue: gross })),
+    registrations: fillMonths(registrations).map(({ month, sales }) => ({ month, users: sales })),
+    categories,
+  };
+};
+
+export const StatsService = {
+  getBuyerStats,
+  getSellerStats,
+  getSellerSales,
+  getSellerEarnings,
+  getAdminStats,
+};

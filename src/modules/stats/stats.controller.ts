@@ -24,4 +24,9 @@ const sellerEarnings = async (req: Request, res: Response) => {
   sendResponse(res, { statusCode: 200, message: "Earnings fetched", data });
 };
 
-export const StatsController = { buyerStats, sellerStats, sellerSales, sellerEarnings };
+const adminStats = async (_req: Request, res: Response) => {
+  const data = await StatsService.getAdminStats();
+  sendResponse(res, { statusCode: 200, message: "Admin stats fetched", data });
+};
+
+export const StatsController = { buyerStats, sellerStats, sellerSales, sellerEarnings, adminStats };
