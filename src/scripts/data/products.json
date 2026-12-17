@@ -1,0 +1,202 @@
+[
+  {
+    "key": "orbit-dashboard",
+    "name": "Orbit Dashboard UI Kit",
+    "category": "UI Kits",
+    "seller": "seller@pixelmart.dev",
+    "shortDescription": "120+ dashboard screens and components for SaaS and analytics products, built with auto layout.",
+    "features": ["120+ desktop and tablet screens", "Light and dark themes", "Auto layout and variants on every component", "Chart, table and form patterns ready to reuse"],
+    "price": 39, "discountPrice": 29, "fileType": "Figma", "fileSize": 48234496,
+    "tags": ["dashboard", "saas", "figma", "admin", "analytics"],
+    "status": "approved", "style": "ui", "palette": 0
+  },
+  {
+    "key": "pocket-bank",
+    "name": "Pocket Bank Mobile App Kit",
+    "category": "UI Kits",
+    "seller": "arif@pixelmart.dev",
+    "shortDescription": "A fintech mobile kit with onboarding, wallet, cards and transfer flows for iOS and Android.",
+    "features": ["64 mobile screens", "Onboarding, KYC and wallet flows", "Card and transaction components", "Built on an 8pt spacing grid"],
+    "price": 45, "fileType": "Figma", "fileSize": 31457280,
+    "tags": ["fintech", "mobile", "banking", "figma", "ios"],
+    "status": "approved", "style": "mobile", "palette": 1
+  },
+  {
+    "key": "nimbus-design-system",
+    "name": "Nimbus Design System",
+    "category": "UI Kits",
+    "seller": "seller@pixelmart.dev",
+    "shortDescription": "A complete design system with tokens, 300+ components and documentation pages.",
+    "features": ["Color, type and spacing tokens", "300+ components with variants", "Documentation page templates", "Accessible contrast in every color pair"],
+    "price": 59, "discountPrice": 49, "fileType": "Figma", "fileSize": 62914560,
+    "tags": ["design-system", "components", "tokens", "figma"],
+    "status": "approved", "style": "ui", "palette": 2
+  },
+  {
+    "key": "lumen-landing",
+    "name": "Lumen SaaS Landing Page",
+    "category": "Website Templates",
+    "seller": "mira@pixelmart.dev",
+    "shortDescription": "A responsive Tailwind landing page for SaaS launches with pricing, FAQ and blog sections.",
+    "features": ["12 ready sections", "Tailwind CSS with clean class names", "Pricing, FAQ and testimonial blocks", "Lighthouse score above 95"],
+    "price": 24, "fileType": "ZIP", "fileSize": 8388608,
+    "tags": ["landing-page", "tailwind", "html", "saas"],
+    "status": "approved", "style": "web", "palette": 3
+  },
+  {
+    "key": "folio-portfolio",
+    "name": "Folio Portfolio Template",
+    "category": "Website Templates",
+    "seller": "mira@pixelmart.dev",
+    "shortDescription": "A minimal Next.js portfolio for designers and developers with case study pages.",
+    "features": ["Next.js App Router", "Case study and blog pages", "MDX content", "Deploys to Vercel in minutes"],
+    "price": 19, "fileType": "ZIP", "fileSize": 5242880,
+    "tags": ["portfolio", "nextjs", "react", "personal"],
+    "status": "approved", "style": "web", "palette": 4
+  },
+  {
+    "key": "nextjs-store-starter",
+    "name": "Next.js Commerce Starter",
+    "category": "Source Code",
+    "seller": "arif@pixelmart.dev",
+    "shortDescription": "A production-ready store starter with Stripe checkout, auth and an admin panel.",
+    "features": ["Next.js and TypeScript", "Stripe checkout and webhooks", "Role based admin panel", "MongoDB with seed data"],
+    "price": 49, "discountPrice": 39, "fileType": "ZIP", "fileSize": 15728640,
+    "tags": ["nextjs", "ecommerce", "stripe", "typescript", "react"],
+    "status": "approved", "style": "code", "palette": 5
+  },
+  {
+    "key": "express-api-boilerplate",
+    "name": "Express REST API Boilerplate",
+    "category": "Source Code",
+    "seller": "arif@pixelmart.dev",
+    "shortDescription": "A modular Express and MongoDB API with auth, validation and error handling already wired.",
+    "features": ["Modular folder structure", "JWT auth and role middleware", "Zod request validation", "Docker and Postman collection included"],
+    "price": 25, "fileType": "ZIP", "fileSize": 2097152,
+    "tags": ["nodejs", "express", "mongodb", "api", "typescript"],
+    "status": "approved", "style": "code", "palette": 0
+  },
+  {
+    "key": "react-admin-pro",
+    "name": "React Admin Panel Pro",
+    "category": "Source Code",
+    "seller": "seller@pixelmart.dev",
+    "shortDescription": "An admin template with charts, data tables and 40 pages built on React and shadcn/ui.",
+    "features": ["40 pages", "Charts and sortable tables", "Dark mode", "Fully typed with TypeScript"],
+    "price": 35, "fileType": "ZIP", "fileSize": 12582912,
+    "tags": ["react", "admin", "dashboard", "shadcn"],
+    "status": "approved", "style": "code", "palette": 2
+  },
+  {
+    "key": "workspace-illustrations",
+    "name": "Workspace Illustration Pack",
+    "category": "Graphics & Illustrations",
+    "seller": "mira@pixelmart.dev",
+    "shortDescription": "48 flat illustrations of people at work, editable in SVG and Figma.",
+    "features": ["48 illustrations", "Editable colors", "SVG, PNG and Figma files", "Works for web, apps and slides"],
+    "price": 18, "fileType": "SVG", "fileSize": 26214400,
+    "tags": ["illustration", "svg", "people", "workspace"],
+    "status": "approved", "style": "graphic", "palette": 3
+  },
+  {
+    "key": "device-mockups",
+    "name": "Device Mockup Bundle",
+    "category": "Graphics & Illustrations",
+    "seller": "seller@pixelmart.dev",
+    "shortDescription": "Photoshop mockups for phones, laptops and tablets with smart objects.",
+    "features": ["30 scenes", "Smart object layers", "4K resolution", "Shadow and reflection controls"],
+    "price": 22, "fileType": "PSD", "fileSize": 524288000,
+    "tags": ["mockup", "photoshop", "device", "psd"],
+    "status": "approved", "style": "graphic", "palette": 1
+  },
+  {
+    "key": "linea-icons",
+    "name": "Linea 1200 Icon Set",
+    "category": "Icons & 3D",
+    "seller": "mira@pixelmart.dev",
+    "shortDescription": "1,200 line icons on a 24px grid with adjustable stroke width.",
+    "features": ["1,200 icons", "24px pixel grid", "Adjustable stroke", "SVG, Figma and icon font"],
+    "price": 15, "fileType": "SVG", "fileSize": 9437184,
+    "tags": ["icons", "line", "svg", "figma"],
+    "status": "approved", "style": "icons", "palette": 4
+  },
+  {
+    "key": "clay-3d-objects",
+    "name": "Clay 3D Objects",
+    "category": "Icons & 3D",
+    "seller": "arif@pixelmart.dev",
+    "shortDescription": "60 soft clay-style 3D objects for hero sections and product shots.",
+    "features": ["60 objects", "Blender and GLB files", "Transparent PNG renders", "Editable materials"],
+    "price": 29, "fileType": "BLEND/GLB", "fileSize": 157286400,
+    "tags": ["3d", "blender", "clay", "render"],
+    "status": "approved", "style": "icons", "palette": 5
+  },
+  {
+    "key": "pricing-guide",
+    "name": "The Freelance Designer's Pricing Guide",
+    "category": "E-books",
+    "seller": "seller@pixelmart.dev",
+    "shortDescription": "A practical guide to quoting projects, writing proposals and raising your rates.",
+    "features": ["86 pages", "Proposal and contract templates", "Real pricing examples", "Worksheets you can print"],
+    "price": 12, "fileType": "PDF", "fileSize": 6291456,
+    "tags": ["ebook", "freelance", "pricing", "career"],
+    "status": "approved", "style": "book", "palette": 0
+  },
+  {
+    "key": "shipping-side-projects",
+    "name": "Shipping Side Projects",
+    "category": "E-books",
+    "seller": "arif@pixelmart.dev",
+    "shortDescription": "How to scope, build and launch a side project in six weekends.",
+    "features": ["120 pages", "Weekend by weekend plan", "Launch checklist", "EPUB and PDF editions"],
+    "price": 14, "discountPrice": 9, "fileType": "EPUB", "fileSize": 4194304,
+    "tags": ["ebook", "indie", "productivity", "launch"],
+    "status": "approved", "style": "book", "palette": 3
+  },
+  {
+    "key": "pitchcraft-deck",
+    "name": "Pitchcraft Startup Deck",
+    "category": "Presentation Templates",
+    "seller": "mira@pixelmart.dev",
+    "shortDescription": "A 40-slide investor pitch deck with charts, team and market slides.",
+    "features": ["40 slides", "Editable charts", "PowerPoint and Google Slides", "16:9 widescreen"],
+    "price": 21, "fileType": "PPTX", "fileSize": 18874368,
+    "tags": ["pitch-deck", "startup", "powerpoint", "presentation"],
+    "status": "approved", "style": "slide", "palette": 2
+  },
+  {
+    "key": "quarterly-review",
+    "name": "Quarterly Review Keynote",
+    "category": "Presentation Templates",
+    "seller": "seller@pixelmart.dev",
+    "shortDescription": "A clean Keynote template for business reviews and team updates.",
+    "features": ["32 slides", "KPI and roadmap layouts", "Master slides", "Light and dark versions"],
+    "price": 17, "fileType": "Keynote", "fileSize": 14680064,
+    "tags": ["keynote", "business", "presentation", "report"],
+    "status": "pending", "style": "slide", "palette": 1
+  },
+  {
+    "key": "grotto-display",
+    "name": "Grotto Display Typeface",
+    "category": "Fonts",
+    "seller": "mira@pixelmart.dev",
+    "shortDescription": "A chunky display typeface for posters, packaging and headlines.",
+    "features": ["6 weights", "Latin extended", "OpenType alternates", "Desktop and web licence"],
+    "price": 28, "fileType": "TTF/OTF", "fileSize": 3145728,
+    "tags": ["font", "display", "typeface", "branding"],
+    "status": "approved", "style": "font", "palette": 5
+  },
+  {
+    "key": "mono-studio",
+    "name": "Mono Studio Font Family",
+    "category": "Fonts",
+    "seller": "arif@pixelmart.dev",
+    "shortDescription": "A monospaced family designed for code editors and technical docs.",
+    "features": ["8 weights with italics", "Programming ligatures", "Box drawing characters", "Variable font included"],
+    "price": 32, "fileType": "TTF/OTF", "fileSize": 5242880,
+    "tags": ["font", "monospace", "coding", "typeface"],
+    "status": "rejected",
+    "rejectionReason": "Preview images don't show the italic styles listed in the description. Please add them and resubmit.",
+    "style": "font", "palette": 4
+  }
+]

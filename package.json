@@ -8,6 +8,7 @@
     "build": "tsc",
     "start": "node dist/server.js",
     "seed-categories": "tsx src/scripts/seed-categories.ts",
+    "seed-demo": "tsx src/scripts/seed-demo.ts",
     "set-role": "tsx src/scripts/set-role.ts"
   },
   "keywords": [],
