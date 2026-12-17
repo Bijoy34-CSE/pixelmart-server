@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "build": "tsc",
-    "start": "node dist/server.js"
+    "start": "node dist/server.js",
+    "seed-categories": "tsx src/scripts/seed-categories.ts",
+    "set-role": "tsx src/scripts/set-role.ts"
   },
   "keywords": [],
   "author": "",
