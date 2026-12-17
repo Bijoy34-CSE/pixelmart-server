@@ -12,6 +12,7 @@ const orderItemSchema = new Schema(
     thumbnail: String,
     unitPrice: { type: Number, required: true }, // regular price
     price: { type: Number, required: true }, // what the buyer paid
+    lastDownloadedAt: Date,
   },
   { _id: false }
 );

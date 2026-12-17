@@ -4,7 +4,8 @@ import { Product } from "../product/product.model";
 import { stripe } from "../../config/stripe";
 import { config } from "../../config";
 import AppError from "../../utils/AppError";
-
+import { Payment } from "../payment/payment.model";
+import { buildMeta } from "../../utils/pagination";
 const round = (value: number) => Math.round(value * 100) / 100;
 
 const generateOrderNumber = () =>
@@ -113,5 +114,40 @@ const cancelOrder = async (buyerId: string, orderId: string) => {
   }
   return order;
 };
+const getMyOrders = async (buyerId: string, page: number, limit: number) => {
+  const filter = { buyer: buyerId };
 
-export const OrderService = { previewOrder, createCheckoutSession, cancelOrder };
+  const [items, total] = await Promise.all([
+    Order.find(filter)
+      .sort({ createdAt: -1 })
+      .skip((page - 1) * limit)
+      .limit(limit)
+      .select("orderNumber items total paymentStatus orderStatus createdAt paidAt")
+      .lean(),
+    Order.countDocuments(filter),
+  ]);
+
+  return { items, meta: buildMeta(page, limit, total) };
+};
+
+const getMyOrderById = async (buyerId: string, orderId: string) => {
+  if (!Types.ObjectId.isValid(orderId)) throw new AppError(400, "Invalid order id");
+
+  // buyer is part of the query, so nobody can open someone else's order by guessing ids
+  const order = await Order.findOne({ _id: orderId, buyer: buyerId }).lean();
+  if (!order) throw new AppError(404, "Order not found");
+
+  const payment = await Payment.findOne({ order: order._id })
+    .select("transactionId gateway amount currency status validatedAt gatewayDetails.paymentMethod gatewayDetails.cardBrand")
+    .lean();
+
+  return { ...order, payment };
+};
+
+export const OrderService = {
+  previewOrder,
+  createCheckoutSession,
+  cancelOrder,
+  getMyOrders,
+  getMyOrderById,
+};
