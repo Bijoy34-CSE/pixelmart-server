@@ -2,7 +2,7 @@ import { Request, Response } from "express";
 import { User } from "./user.model";
 import AppError from "../../utils/AppError";
 import { sendResponse } from "../../utils/sendResponse";
-
+import { UserService } from "./user.service";
 const getMe = async (req: Request, res: Response) => {
   const user = await User.findById(req.user!.id).lean();
   if (!user) throw new AppError(404, "User not found");
@@ -24,4 +24,9 @@ const getMe = async (req: Request, res: Response) => {
   });
 };
 
-export const UserController = { getMe };
+
+const getFeaturedSellers = async (_req: Request, res: Response) => {
+  const data = await UserService.getFeaturedSellers();
+  sendResponse(res, { statusCode: 200, message: "Featured sellers fetched", data });
+};
+export const UserController = { getMe, getFeaturedSellers };

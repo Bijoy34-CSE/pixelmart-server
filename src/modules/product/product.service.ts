@@ -96,11 +96,12 @@ const getFeaturedProducts = () =>
     .populate("seller", "name image")
     .lean();
 
+// best sellers first; ties fall back to rating and then newest
 const getTrendingProducts = () =>
-  Product.find({ status: "approved", totalSales: { $gt: 0 } })
+  Product.find({ status: "approved" })
     .select(CARD_FIELDS)
-    .sort({ totalSales: -1 })
-    .limit(8)
+    .sort({ totalSales: -1, averageRating: -1, createdAt: -1 })
+    .limit(4)
     .populate("category", "name slug")
     .populate("seller", "name image")
     .lean();
