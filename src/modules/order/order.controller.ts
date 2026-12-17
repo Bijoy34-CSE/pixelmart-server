@@ -32,4 +32,22 @@ const getMyOrder = async (req: Request<{ id: string }>, res: Response) => {
   sendResponse(res, { statusCode: 200, message: "Order fetched", data });
 };
 
-export const OrderController = { preview, checkout, cancel, getMyOrders, getMyOrder };
+const getLibrary = async (req: Request, res: Response) => {
+  const data = await OrderService.getMyLibrary(req.user!.id);
+  sendResponse(res, { statusCode: 200, message: "Library fetched", data });
+};
+
+const getDownload = async (req: Request<{ productId: string }>, res: Response) => {
+  const data = await OrderService.getDownloadLink(req.user!.id, req.params.productId);
+  sendResponse(res, { statusCode: 200, message: "Download ready", data });
+};
+
+export const OrderController = {
+  preview,
+  checkout,
+  cancel,
+  getMyOrders,
+  getMyOrder,
+  getLibrary,
+  getDownload,
+};

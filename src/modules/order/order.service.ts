@@ -1,11 +1,13 @@
 import { Types } from "mongoose";
 import { Order } from "./order.model";
 import { Product } from "../product/product.model";
+import { Payment } from "../payment/payment.model";
 import { stripe } from "../../config/stripe";
+import { storage } from "../../config/storage";
 import { config } from "../../config";
 import AppError from "../../utils/AppError";
-import { Payment } from "../payment/payment.model";
 import { buildMeta } from "../../utils/pagination";
+
 const round = (value: number) => Math.round(value * 100) / 100;
 
 const generateOrderNumber = () =>
@@ -114,6 +116,7 @@ const cancelOrder = async (buyerId: string, orderId: string) => {
   }
   return order;
 };
+
 const getMyOrders = async (buyerId: string, page: number, limit: number) => {
   const filter = { buyer: buyerId };
 
@@ -144,10 +147,95 @@ const getMyOrderById = async (buyerId: string, orderId: string) => {
   return { ...order, payment };
 };
 
+// everything the buyer owns, one row per product, with a flag when the seller shipped an update
+const getMyLibrary = async (buyerId: string) =>
+  Order.aggregate([
+    { $match: { buyer: new Types.ObjectId(buyerId), paymentStatus: "paid" } },
+    { $unwind: "$items" },
+    {
+      $group: {
+        _id: "$items.product",
+        purchasedAt: { $min: "$paidAt" },
+        lastDownloadedAt: { $max: "$items.lastDownloadedAt" },
+        name: { $first: "$items.name" },
+        thumbnail: { $first: "$items.thumbnail" },
+      },
+    },
+    {
+      $lookup: {
+        from: "products",
+        localField: "_id",
+        foreignField: "_id",
+        pipeline: [{ $project: { slug: 1, fileType: 1, fileSize: 1, updates: 1 } }],
+        as: "product",
+      },
+    },
+    { $unwind: { path: "$product", preserveNullAndEmptyArrays: true } },
+    {
+      $addFields: {
+        // updates the seller posted after this buyer paid
+        newUpdates: {
+          $filter: {
+            input: { $ifNull: ["$product.updates", []] },
+            as: "update",
+            cond: { $gt: ["$$update.createdAt", "$purchasedAt"] },
+          },
+        },
+      },
+    },
+    {
+      $project: {
+        _id: 0,
+        productId: "$_id",
+        name: 1,
+        thumbnail: 1,
+        purchasedAt: 1,
+        lastDownloadedAt: 1,
+        slug: "$product.slug",
+        fileType: "$product.fileType",
+        fileSize: "$product.fileSize",
+        latestUpdate: { $last: "$newUpdates" },
+        updateCount: { $size: "$newUpdates" },
+      },
+    },
+    { $sort: { purchasedAt: -1 } },
+  ]);
+
+const getDownloadLink = async (buyerId: string, productId: string) => {
+  if (!Types.ObjectId.isValid(productId)) throw new AppError(400, "Invalid product id");
+  const productObjectId = new Types.ObjectId(productId);
+
+  const order = await Order.findOne({
+    buyer: buyerId,
+    paymentStatus: "paid",
+    "items.product": productObjectId,
+  }).select("_id");
+  if (!order) throw new AppError(403, "You need to buy this product before downloading it");
+
+  const product = await Product.findById(productId).select("+file name");
+  if (!product?.file?.key) throw new AppError(404, "The file for this product is missing");
+
+  // a short-lived link; sharing it is useless a minute later
+  const { data, error } = await storage.createSignedUrl(product.file.key, 60, {
+    download: product.file.originalName || `${product.name}.zip`,
+  });
+  if (error || !data) throw new AppError(502, "Couldn't prepare the download, please try again");
+
+  await Order.updateOne(
+    { _id: order._id },
+    { $set: { "items.$[item].lastDownloadedAt": new Date() } },
+    { arrayFilters: [{ "item.product": productObjectId }] }
+  );
+
+  return { url: data.signedUrl };
+};
+
 export const OrderService = {
   previewOrder,
   createCheckoutSession,
   cancelOrder,
   getMyOrders,
   getMyOrderById,
+  getMyLibrary,
+  getDownloadLink,
 };
