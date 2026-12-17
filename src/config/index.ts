@@ -18,4 +18,6 @@ export const config = {
     .map((url) => url.trim()),
   mongoUri: requireEnv("MONGODB_URI"),
   dbName: process.env.DB_NAME || "pixelmart",
+    // the Next.js app that runs Better Auth; we fetch its public keys to verify JWTs
+  authUrl: requireEnv("BETTER_AUTH_URL"),
 };
