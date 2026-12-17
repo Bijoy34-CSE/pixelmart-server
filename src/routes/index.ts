@@ -4,6 +4,7 @@ import { CategoryRoutes } from "../modules/category/category.routes";
 import { ProductRoutes } from "../modules/product/product.routes";
 import { OrderRoutes } from "../modules/order/order.routes";
 import { PaymentRoutes } from "../modules/payment/payment.routes";
+import { StatsRoutes } from "../modules/stats/stats.routes";
 const router = Router();
 
 const moduleRoutes: { path: string; route: Router }[] = [
@@ -12,6 +13,7 @@ const moduleRoutes: { path: string; route: Router }[] = [
   { path: "/products", route: ProductRoutes },
   { path: "/orders", route: OrderRoutes },
   { path: "/payments", route: PaymentRoutes },
+  { path: "/stats", route: StatsRoutes },
 ];
 
 moduleRoutes.forEach(({ path, route }) => router.use(path, route));
