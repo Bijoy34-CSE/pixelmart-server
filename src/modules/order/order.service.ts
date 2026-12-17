@@ -1,0 +1,117 @@
+import { Types } from "mongoose";
+import { Order } from "./order.model";
+import { Product } from "../product/product.model";
+import { stripe } from "../../config/stripe";
+import { config } from "../../config";
+import AppError from "../../utils/AppError";
+
+const round = (value: number) => Math.round(value * 100) / 100;
+
+const generateOrderNumber = () =>
+  `PM-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+
+// prices always come from the database here, never from the client's cart
+const buildOrderItems = async (buyerId: string, productIds: string[]) => {
+  const ids = [...new Set(productIds)];
+
+  const products = await Product.find({ _id: { $in: ids }, status: "approved" })
+    .select("name thumbnail price finalPrice seller")
+    .lean();
+
+  if (products.length !== ids.length) {
+    throw new AppError(400, "Some items are no longer available. Remove them from your cart and try again.");
+  }
+
+  const ownProduct = products.find((p) => p.seller.toString() === buyerId);
+  if (ownProduct) throw new AppError(400, `You can't buy your own product "${ownProduct.name}"`);
+
+  const alreadyOwned = await Order.findOne({
+    buyer: buyerId,
+    paymentStatus: "paid",
+    "items.product": { $in: ids },
+  })
+    .select("items.product items.name")
+    .lean();
+
+  if (alreadyOwned) {
+    const owned = alreadyOwned.items.find((item) => ids.includes(item.product.toString()));
+    throw new AppError(409, `You already own "${owned?.name}". Find it in your downloads.`);
+  }
+
+  const items = products.map((p) => ({
+    product: p._id,
+    seller: p.seller,
+    name: p.name,
+    thumbnail: p.thumbnail,
+    unitPrice: p.price,
+    price: p.finalPrice,
+  }));
+
+  const subtotal = round(items.reduce((sum, item) => sum + item.unitPrice, 0));
+  const total = round(items.reduce((sum, item) => sum + item.price, 0));
+
+  return { items, subtotal, discount: round(subtotal - total), total };
+};
+
+const previewOrder = (buyerId: string, productIds: string[]) => buildOrderItems(buyerId, productIds);
+
+const createCheckoutSession = async (buyer: { id: string; email: string }, productIds: string[]) => {
+  const summary = await buildOrderItems(buyer.id, productIds);
+
+  const order = await Order.create({
+    orderNumber: generateOrderNumber(),
+    buyer: buyer.id,
+    ...summary,
+  });
+
+  const clientUrl = config.clientUrls[0];
+
+  const session = await stripe.checkout.sessions.create({
+    mode: "payment",
+    customer_email: buyer.email,
+    client_reference_id: order._id.toString(),
+    metadata: { orderId: order._id.toString() },
+    line_items: summary.items.map((item) => ({
+      quantity: 1,
+      price_data: {
+        currency: "usd",
+        unit_amount: Math.round(item.price * 100),
+        product_data: {
+          name: item.name,
+          // stripe can only show images it can reach, so skip relative seed paths
+          images: item.thumbnail?.startsWith("https://") ? [item.thumbnail] : undefined,
+        },
+      },
+    })),
+    success_url: `${clientUrl}/payment/success?session_id={CHECKOUT_SESSION_ID}`,
+    cancel_url: `${clientUrl}/payment/cancelled?order=${order._id}`,
+    expires_at: Math.floor(Date.now() / 1000) + 30 * 60, // 30 minutes, the minimum stripe allows
+  });
+
+  order.stripeSessionId = session.id;
+  await order.save();
+
+  return { url: session.url, orderId: order._id };
+};
+
+const cancelOrder = async (buyerId: string, orderId: string) => {
+  if (!Types.ObjectId.isValid(orderId)) throw new AppError(400, "Invalid order id");
+
+  const order = await Order.findOneAndUpdate(
+    { _id: orderId, buyer: buyerId, paymentStatus: "unpaid", orderStatus: "pending" },
+    { orderStatus: "cancelled" },
+    { returnDocument: "after" }
+  );
+
+  if (!order) {
+    // already paid, already cancelled, or not this buyer's order; nothing to do
+    return Order.findOne({ _id: orderId, buyer: buyerId }).lean();
+  }
+
+  if (order.stripeSessionId) {
+    await stripe.checkout.sessions.expire(order.stripeSessionId).catch(() => null);
+  }
+  return order;
+};
+
+export const OrderService = { previewOrder, createCheckoutSession, cancelOrder };
