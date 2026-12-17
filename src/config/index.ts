@@ -22,4 +22,7 @@ export const config = {
   authUrl: requireEnv("BETTER_AUTH_URL"),
   stripeSecretKey: requireEnv("STRIPE_SECRET_KEY"),
   stripeWebhookSecret: process.env.STRIPE_WEBHOOK_SECRET || "",
+  supabaseUrl: requireEnv("SUPABASE_URL"),
+  supabaseServiceKey: requireEnv("SUPABASE_SERVICE_KEY"),
+  supabaseBucket: process.env.SUPABASE_BUCKET || "product-files",
 };

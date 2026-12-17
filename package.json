@@ -9,13 +9,15 @@
     "start": "node dist/server.js",
     "seed-categories": "tsx src/scripts/seed-categories.ts",
     "seed-demo": "tsx src/scripts/seed-demo.ts",
-    "set-role": "tsx src/scripts/set-role.ts"
+    "set-role": "tsx src/scripts/set-role.ts",
+    "upload-sample": "tsx src/scripts/upload-sample.ts"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
+    "@supabase/supabase-js": "^2.120.1",
     "cors": "^2.8.6",
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
