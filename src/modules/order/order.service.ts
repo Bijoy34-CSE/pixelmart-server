@@ -2,11 +2,13 @@ import { Types } from "mongoose";
 import { Order } from "./order.model";
 import { Product } from "../product/product.model";
 import { Payment } from "../payment/payment.model";
+import { User } from "../user/user.model";
 import { stripe } from "../../config/stripe";
 import { storage } from "../../config/storage";
 import { config } from "../../config";
 import AppError from "../../utils/AppError";
 import { buildMeta } from "../../utils/pagination";
+import { escapeRegex } from "../../utils/escapeRegex";
 
 const round = (value: number) => Math.round(value * 100) / 100;
 
@@ -230,6 +232,42 @@ const getDownloadLink = async (buyerId: string, productId: string) => {
   return { url: data.signedUrl };
 };
 
+// admin: search by order number or buyer email, filter by order status
+const listAllOrders = async (filters: { search?: string; status?: string }, page: number, limit: number) => {
+  const filter: Record<string, unknown> = {};
+  if (filters.status) filter.orderStatus = filters.status;
+
+  if (filters.search) {
+    const pattern = new RegExp(escapeRegex(filters.search), "i");
+    const buyers = await User.find({ email: pattern }).select("_id").lean();
+    filter.$or = [{ orderNumber: pattern }, { buyer: { $in: buyers.map((b) => b._id) } }];
+  }
+
+  const [items, total] = await Promise.all([
+    Order.find(filter)
+      .select("orderNumber buyer items.name items.price total orderStatus paymentStatus createdAt paidAt")
+      .sort({ createdAt: -1 })
+      .skip((page - 1) * limit)
+      .limit(limit)
+      .populate("buyer", "name email")
+      .lean(),
+    Order.countDocuments(filter),
+  ]);
+
+  return { items, meta: buildMeta(page, limit, total) };
+};
+
+const getOrderForAdmin = async (orderId: string) => {
+  if (!Types.ObjectId.isValid(orderId)) throw new AppError(400, "Invalid order id");
+  const order = await Order.findById(orderId).populate("buyer", "name email").lean();
+  if (!order) throw new AppError(404, "Order not found");
+
+  const payment = await Payment.findOne({ order: order._id })
+    .select("transactionId gateway amount currency status validatedAt gatewayDetails")
+    .lean();
+  return { ...order, payment };
+};
+
 export const OrderService = {
   previewOrder,
   createCheckoutSession,
@@ -238,4 +276,6 @@ export const OrderService = {
   getMyOrderById,
   getMyLibrary,
   getDownloadLink,
+  listAllOrders,
+  getOrderForAdmin,
 };

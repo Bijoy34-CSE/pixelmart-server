@@ -4,6 +4,9 @@ import { PaymentService } from "./payment.service";
 import { stripe } from "../../config/stripe";
 import { config } from "../../config";
 import { sendResponse } from "../../utils/sendResponse";
+import { getPagination } from "../../utils/pagination";
+
+const queryString = (value: unknown) => (typeof value === "string" && value.trim() ? value.trim() : undefined);
 
 const webhook = async (req: Request, res: Response) => {
   const signature = req.headers["stripe-signature"];
@@ -40,4 +43,14 @@ const verify = async (req: Request, res: Response) => {
   sendResponse(res, { statusCode: 200, message: "Payment checked", data });
 };
 
-export const PaymentController = { webhook, verify };
+const list = async (req: Request, res: Response) => {
+  const { page, limit } = getPagination(req.query);
+  const { items, meta } = await PaymentService.listPayments(
+    { search: queryString(req.query.search), status: queryString(req.query.status) },
+    page,
+    limit
+  );
+  sendResponse(res, { statusCode: 200, message: "Payments fetched", data: items, meta });
+};
+
+export const PaymentController = { webhook, verify, list };

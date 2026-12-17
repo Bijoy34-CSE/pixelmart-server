@@ -1,11 +1,16 @@
 import { Router } from "express";
-import { verifyBuyer, verifyToken } from "../../middlewares/auth";
+import { verifyAdmin, verifyBuyer, verifyToken } from "../../middlewares/auth";
 import { validateRequest } from "../../middlewares/validateRequest";
 import { OrderController } from "./order.controller";
 import { checkoutSchema } from "./order.validation";
 
 const router = Router();
 
+// admin
+router.get("/admin", verifyToken, verifyAdmin, OrderController.listAll);
+router.get("/admin/:id", verifyToken, verifyAdmin, OrderController.adminDetails);
+
+// buyer
 router.get("/my/library", verifyToken, verifyBuyer, OrderController.getLibrary);
 router.get("/my", verifyToken, verifyBuyer, OrderController.getMyOrders);
 router.get("/my/:id", verifyToken, verifyBuyer, OrderController.getMyOrder);

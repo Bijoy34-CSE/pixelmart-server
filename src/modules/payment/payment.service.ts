@@ -4,6 +4,8 @@ import { Order } from "../order/order.model";
 import { Product } from "../product/product.model";
 import { stripe } from "../../config/stripe";
 import AppError from "../../utils/AppError";
+import { buildMeta } from "../../utils/pagination";
+import { escapeRegex } from "../../utils/escapeRegex";
 
 // called from both the webhook and the success page; the conditional update makes it run once
 const fulfillCheckout = async (sessionId: string) => {
@@ -77,4 +79,24 @@ const verifySession = async (sessionId: string, buyerId: string) => {
     .lean();
 };
 
-export const PaymentService = { fulfillCheckout, markSessionClosed, verifySession };
+// admin: search by transaction id, filter by status; only non-sensitive fields are stored anyway
+const listPayments = async (filters: { search?: string; status?: string }, page: number, limit: number) => {
+  const filter: Record<string, unknown> = {};
+  if (filters.status) filter.status = filters.status;
+  if (filters.search) filter.transactionId = new RegExp(escapeRegex(filters.search), "i");
+
+  const [items, total] = await Promise.all([
+    Payment.find(filter)
+      .sort({ createdAt: -1 })
+      .skip((page - 1) * limit)
+      .limit(limit)
+      .populate("order", "orderNumber")
+      .populate("buyer", "name email")
+      .lean(),
+    Payment.countDocuments(filter),
+  ]);
+
+  return { items, meta: buildMeta(page, limit, total) };
+};
+
+export const PaymentService = { fulfillCheckout, markSessionClosed, verifySession, listPayments };
