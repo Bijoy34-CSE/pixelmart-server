@@ -20,4 +20,6 @@ export const config = {
   dbName: process.env.DB_NAME || "pixelmart",
     // the Next.js app that runs Better Auth; we fetch its public keys to verify JWTs
   authUrl: requireEnv("BETTER_AUTH_URL"),
+  stripeSecretKey: requireEnv("STRIPE_SECRET_KEY"),
+  stripeWebhookSecret: process.env.STRIPE_WEBHOOK_SECRET || "",
 };
