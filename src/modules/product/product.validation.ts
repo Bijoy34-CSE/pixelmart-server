@@ -60,3 +60,12 @@ export const updateProductSchema = productFields
 export type ProductQuery = z.infer<typeof productQuerySchema>;
 export type CreateProductPayload = z.infer<typeof createProductSchema>;
 export type UpdateProductPayload = z.infer<typeof updateProductSchema>;
+export const moderateProductSchema = z
+  .object({
+    action: z.enum(["approve", "reject", "archive"]),
+    reason: z.string().trim().max(300).optional(),
+  })
+  .refine((data) => data.action !== "reject" || (data.reason && data.reason.length >= 5), {
+    message: "Tell the seller why it was rejected (at least 5 characters)",
+    path: ["reason"],
+  });

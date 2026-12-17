@@ -1,9 +1,15 @@
 import { Router } from "express";
-import { verifySeller, verifyToken } from "../../middlewares/auth";
+import { verifyAdmin, verifySeller, verifyToken } from "../../middlewares/auth";
 import { validateRequest } from "../../middlewares/validateRequest";
 import { ProductController } from "./product.controller";
 import { SellerProductController } from "./seller-product.controller";
-import { createProductSchema, updateProductSchema, uploadUrlSchema } from "./product.validation";
+import { AdminProductController } from "./admin-product.controller";
+import {
+  createProductSchema,
+  moderateProductSchema,
+  updateProductSchema,
+  uploadUrlSchema,
+} from "./product.validation";
 
 const router = Router();
 
@@ -15,6 +21,12 @@ router.post("/seller", verifyToken, verifySeller, validateRequest(createProductS
 router.patch("/seller/:id", verifyToken, verifySeller, validateRequest(updateProductSchema), SellerProductController.update);
 router.patch("/seller/:id/archive", verifyToken, verifySeller, SellerProductController.archive);
 router.delete("/seller/:id", verifyToken, verifySeller, SellerProductController.remove);
+
+// admin-only moderation routes
+router.get("/admin", verifyToken, verifyAdmin, AdminProductController.list);
+router.get("/admin/:id", verifyToken, verifyAdmin, AdminProductController.details);
+router.patch("/admin/:id/moderate", verifyToken, verifyAdmin, validateRequest(moderateProductSchema), AdminProductController.moderate);
+router.delete("/admin/:id", verifyToken, verifyAdmin, AdminProductController.remove);
 
 // public routes
 router.get("/", ProductController.getProducts);
