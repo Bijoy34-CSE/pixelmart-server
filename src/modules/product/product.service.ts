@@ -114,10 +114,44 @@ const getProductBySlug = async (slug: string) => {
   if (!product) throw new AppError(404, "Product not found");
   return product;
 };
+// same category first; tops up with newest products when a category is small
+const getRelatedProducts = async (slug: string) => {
+  const product = await Product.findOne({ slug, status: "approved" }).select("category").lean();
+  if (!product) return [];
+
+  const related = await Product.find({
+    status: "approved",
+    category: product.category,
+    _id: { $ne: product._id },
+  })
+    .select(CARD_FIELDS)
+    .sort({ totalSales: -1, createdAt: -1 })
+    .limit(4)
+    .populate("category", "name slug")
+    .populate("seller", "name image")
+    .lean();
+
+  if (related.length < 4) {
+    const extra = await Product.find({
+      status: "approved",
+      _id: { $nin: [product._id, ...related.map((p) => p._id)] },
+    })
+      .select(CARD_FIELDS)
+      .sort({ createdAt: -1 })
+      .limit(4 - related.length)
+      .populate("category", "name slug")
+      .populate("seller", "name image")
+      .lean();
+    related.push(...extra);
+  }
+
+  return related;
+};
 
 export const ProductService = {
   getPublicProducts,
   getFeaturedProducts,
   getTrendingProducts,
   getProductBySlug,
+  getRelatedProducts,
 };

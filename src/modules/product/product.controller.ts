@@ -29,4 +29,9 @@ const getBySlug = async (req: Request<{ slug: string }>, res: Response) => {
   sendResponse(res, { statusCode: 200, message: "Product fetched", data });
 };
 
-export const ProductController = { getProducts, getFeatured, getTrending, getBySlug };
+const getRelated = async (req: Request<{ slug: string }>, res: Response) => {
+  const data = await ProductService.getRelatedProducts(req.params.slug);
+  sendResponse(res, { statusCode: 200, message: "Related products fetched", data });
+};
+
+export const ProductController = { getProducts, getFeatured, getTrending, getBySlug, getRelated };
