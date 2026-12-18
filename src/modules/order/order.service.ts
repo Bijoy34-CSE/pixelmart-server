@@ -3,6 +3,7 @@ import { Order } from "./order.model";
 import { Product } from "../product/product.model";
 import { Payment } from "../payment/payment.model";
 import { User } from "../user/user.model";
+import { CouponService } from "../coupon/coupon.service";
 import { stripe } from "../../config/stripe";
 import { storage } from "../../config/storage";
 import { config } from "../../config";
@@ -16,7 +17,7 @@ const generateOrderNumber = () =>
   `PM-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
 
 // prices always come from the database here, never from the client's cart
-const buildOrderItems = async (buyerId: string, productIds: string[]) => {
+const buildOrderItems = async (buyerId: string, productIds: string[], couponCode?: string) => {
   const ids = [...new Set(productIds)];
 
   const products = await Product.find({ _id: { $in: ids }, status: "approved" })
@@ -43,25 +44,52 @@ const buildOrderItems = async (buyerId: string, productIds: string[]) => {
     throw new AppError(409, `You already own "${owned?.name}". Find it in your downloads.`);
   }
 
-  const items = products.map((p) => ({
+  let items = products.map((p) => ({
     product: p._id,
     seller: p.seller,
     name: p.name,
     thumbnail: p.thumbnail,
     unitPrice: p.price,
     price: p.finalPrice,
+    couponDiscount: 0,
   }));
 
   const subtotal = round(items.reduce((sum, item) => sum + item.unitPrice, 0));
+  const afterProductDiscounts = round(items.reduce((sum, item) => sum + item.price, 0));
+
+  let coupon: Awaited<ReturnType<typeof CouponService.applyCoupon>>["coupon"] | undefined;
+  if (couponCode) {
+    const applied = await CouponService.applyCoupon(couponCode, buyerId, items);
+    items = applied.items;
+    coupon = applied.coupon;
+  }
+
   const total = round(items.reduce((sum, item) => sum + item.price, 0));
 
-  return { items, subtotal, discount: round(subtotal - total), total };
+  return {
+    items,
+    subtotal,
+    productDiscount: round(subtotal - afterProductDiscounts),
+    couponDiscount: coupon?.amount ?? 0,
+    discount: round(subtotal - total),
+    total,
+    coupon,
+  };
 };
 
-const previewOrder = (buyerId: string, productIds: string[]) => buildOrderItems(buyerId, productIds);
+const previewOrder = (buyerId: string, productIds: string[], couponCode?: string) =>
+  buildOrderItems(buyerId, productIds, couponCode);
 
-const createCheckoutSession = async (buyer: { id: string; email: string }, productIds: string[]) => {
-  const summary = await buildOrderItems(buyer.id, productIds);
+const createCheckoutSession = async (
+  buyer: { id: string; email: string },
+  productIds: string[],
+  couponCode?: string
+) => {
+  const { productDiscount: _p, couponDiscount: _c, ...summary } = await buildOrderItems(
+    buyer.id,
+    productIds,
+    couponCode
+  );
 
   const order = await Order.create({
     orderNumber: generateOrderNumber(),
@@ -75,7 +103,7 @@ const createCheckoutSession = async (buyer: { id: string; email: string }, produ
     mode: "payment",
     customer_email: buyer.email,
     client_reference_id: order._id.toString(),
-    metadata: { orderId: order._id.toString() },
+    metadata: { orderId: order._id.toString(), ...(summary.coupon && { coupon: summary.coupon.code }) },
     line_items: summary.items.map((item) => ({
       quantity: 1,
       price_data: {
@@ -83,6 +111,8 @@ const createCheckoutSession = async (buyer: { id: string; email: string }, produ
         unit_amount: Math.round(item.price * 100),
         product_data: {
           name: item.name,
+          ...(item.couponDiscount > 0 &&
+            summary.coupon && { description: `Includes ${summary.coupon.code} discount` }),
           // stripe can only show images it can reach, so skip relative seed paths
           images: item.thumbnail?.startsWith("https://") ? [item.thumbnail] : undefined,
         },
@@ -127,7 +157,7 @@ const getMyOrders = async (buyerId: string, page: number, limit: number) => {
       .sort({ createdAt: -1 })
       .skip((page - 1) * limit)
       .limit(limit)
-      .select("orderNumber items total paymentStatus orderStatus createdAt paidAt")
+      .select("orderNumber items total paymentStatus orderStatus createdAt paidAt coupon.code")
       .lean(),
     Order.countDocuments(filter),
   ]);
@@ -245,7 +275,7 @@ const listAllOrders = async (filters: { search?: string; status?: string }, page
 
   const [items, total] = await Promise.all([
     Order.find(filter)
-      .select("orderNumber buyer items.name items.price total orderStatus paymentStatus createdAt paidAt")
+      .select("orderNumber buyer items.name items.price total orderStatus paymentStatus createdAt paidAt coupon.code")
       .sort({ createdAt: -1 })
       .skip((page - 1) * limit)
       .limit(limit)

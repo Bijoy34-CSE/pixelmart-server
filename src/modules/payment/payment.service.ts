@@ -6,6 +6,7 @@ import { stripe } from "../../config/stripe";
 import AppError from "../../utils/AppError";
 import { buildMeta } from "../../utils/pagination";
 import { escapeRegex } from "../../utils/escapeRegex";
+import { User } from "../user/user.model";
 
 // called from both the webhook and the success page; the conditional update makes it run once
 const fulfillCheckout = async (sessionId: string) => {
@@ -50,6 +51,14 @@ const fulfillCheckout = async (sessionId: string) => {
         updateOne: { filter: { _id: item.product }, update: { $inc: { totalSales: 1 } } },
       }))
     );
+    
+    // count the coupon only once the money is in; this block runs once per order
+    if (order.coupon?.code) {
+      await User.updateOne(
+        { _id: order.coupon.seller, "coupons.code": order.coupon.code },
+        { $inc: { "coupons.$.usedCount": 1 } }
+      );
+    }
   }
 
   return { paid: true, orderId };

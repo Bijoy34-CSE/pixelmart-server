@@ -1,8 +1,13 @@
+import { Types } from "mongoose";
 import { User } from "../user/user.model";
+import { Order } from "../order/order.model";
 import AppError from "../../utils/AppError";
 import { CreateCouponPayload } from "./coupon.validation";
 
 const MAX_COUPONS = 20;
+const MIN_ITEM_PRICE = 0.5; // stripe won't charge less than 50 cents
+
+const round = (value: number) => Math.round(value * 100) / 100;
 
 type StoredCoupon = {
   code: string;
@@ -74,4 +79,65 @@ const remove = async (sellerId: string, code: string) => {
   return { deleted: true };
 };
 
-export const CouponService = { listMine, create, setActive, remove };
+type PricedItem = { seller: Types.ObjectId | string; price: number; couponDiscount?: number };
+
+// checks every rule on the server and spreads the discount over that seller's items
+const applyCoupon = async <T extends PricedItem>(code: string, buyerId: string, items: T[]) => {
+  const upper = code.trim().toUpperCase();
+
+  const owner = await User.findOne({ "coupons.code": upper, role: "seller", status: "active" })
+    .select("name sellerApplication.storeName coupons")
+    .lean<{ _id: Types.ObjectId; name: string; sellerApplication?: { storeName?: string }; coupons?: StoredCoupon[] }>();
+  const coupon = owner?.coupons?.find((c) => c.code === upper);
+
+  if (!owner || !coupon) throw new AppError(404, "That code isn't valid");
+  if (coupon.active === false) throw new AppError(400, "This code is no longer active");
+  if (coupon.expiresAt && new Date(coupon.expiresAt).getTime() <= Date.now()) {
+    throw new AppError(400, "This code has expired");
+  }
+  if (coupon.maxUses && (coupon.usedCount ?? 0) >= coupon.maxUses) {
+    throw new AppError(400, "This code has reached its usage limit");
+  }
+
+  const sellerId = owner._id.toString();
+  const storeName = owner.sellerApplication?.storeName || owner.name;
+  const eligible = items.filter((item) => item.seller.toString() === sellerId);
+  if (eligible.length === 0) throw new AppError(400, `This code only works on products from ${storeName}`);
+
+  const eligibleTotal = round(eligible.reduce((sum, item) => sum + item.price, 0));
+  if (eligibleTotal < (coupon.minSubtotal ?? 0)) {
+    throw new AppError(400, `Spend at least $${coupon.minSubtotal} on ${storeName}'s products to use this code`);
+  }
+
+  const alreadyUsed = await Order.exists({ buyer: buyerId, paymentStatus: "paid", "coupon.code": upper });
+  if (alreadyUsed) throw new AppError(409, "You've already used this code");
+
+  const raw = coupon.type === "percent" ? (eligibleTotal * coupon.value) / 100 : coupon.value;
+  const ceiling = eligibleTotal - MIN_ITEM_PRICE * eligible.length;
+  const amount = round(Math.max(0, Math.min(raw, ceiling)));
+  if (amount <= 0) throw new AppError(400, "These items are already at their lowest price");
+
+  // split in cents, proportional to each item's price; the last item takes the rounding remainder
+  const totalCents = Math.round(amount * 100);
+  let remaining = totalCents;
+  const shares = new Map<T, number>();
+  eligible.forEach((item, index) => {
+    const share =
+      index === eligible.length - 1 ? remaining : Math.floor((totalCents * item.price) / eligibleTotal);
+    shares.set(item, share);
+    remaining -= share;
+  });
+
+  const discounted = items.map((item) => {
+    const share = shares.get(item);
+    if (!share) return item;
+    return { ...item, price: round(item.price - share / 100), couponDiscount: round(share / 100) };
+  });
+
+  return {
+    items: discounted,
+    coupon: { code: upper, seller: owner._id, storeName, type: coupon.type, value: coupon.value, amount },
+  };
+};
+
+export const CouponService = { listMine, create, setActive, remove, applyCoupon };

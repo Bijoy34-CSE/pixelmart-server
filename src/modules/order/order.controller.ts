@@ -8,14 +8,15 @@ type IdParams = { id: string };
 const queryString = (value: unknown) => (typeof value === "string" && value.trim() ? value.trim() : undefined);
 
 const preview = async (req: Request, res: Response) => {
-  const data = await OrderService.previewOrder(req.user!.id, req.body.productIds);
+  const data = await OrderService.previewOrder(req.user!.id, req.body.productIds, req.body.couponCode);
   sendResponse(res, { statusCode: 200, message: "Order summary ready", data });
 };
 
 const checkout = async (req: Request, res: Response) => {
   const data = await OrderService.createCheckoutSession(
     { id: req.user!.id, email: req.user!.email },
-    req.body.productIds
+    req.body.productIds,
+    req.body.couponCode
   );
   sendResponse(res, { statusCode: 201, message: "Checkout session created", data });
 };
