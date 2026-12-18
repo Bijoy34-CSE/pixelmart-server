@@ -4,6 +4,7 @@ import { validateRequest } from "../../middlewares/validateRequest";
 import { ProductController } from "./product.controller";
 import { SellerProductController } from "./seller-product.controller";
 import { AdminProductController } from "./admin-product.controller";
+import { ProductCompareController } from "./product-compare.controller";
 import {
   createProductSchema,
   moderateProductSchema,
@@ -32,6 +33,7 @@ router.delete("/admin/:id", verifyToken, verifyAdmin, AdminProductController.rem
 router.get("/", ProductController.getProducts);
 router.get("/featured", ProductController.getFeatured);
 router.get("/trending", ProductController.getTrending);
+router.get("/compare", ProductCompareController.compare);
 router.get("/:slug/related", ProductController.getRelated);
 router.get("/:slug", ProductController.getBySlug);
 
