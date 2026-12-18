@@ -28,6 +28,8 @@ const userSchema = new Schema(
     status: { type: String, enum: USER_STATUSES, default: "active" },
     phone: String,
     bio: String,
+    // embedded for the same reason; product ids, newest saved item last
+    wishlist: { type: [{ type: Schema.Types.ObjectId, ref: "Product" }], default: [] },
     sellerApplication: sellerApplicationSchema,
     createdAt: Date,
     updatedAt: Date,

@@ -8,6 +8,7 @@ import { StatsRoutes } from "../modules/stats/stats.routes";
 import { SellerRoutes } from "../modules/seller/seller.routes";
 import { ReviewRoutes } from "../modules/review/review.routes";
 import { AiRoutes } from "../modules/ai/ai.routes";
+import { WishlistRoutes } from "../modules/wishlist/wishlist.routes";
 const router = Router();
 
 const moduleRoutes: { path: string; route: Router }[] = [
@@ -20,6 +21,7 @@ const moduleRoutes: { path: string; route: Router }[] = [
   { path: "/sellers", route: SellerRoutes },
   { path: "/reviews", route: ReviewRoutes },
   { path: "/ai", route: AiRoutes },
+  { path: "/wishlist", route: WishlistRoutes },
 ];
 
 moduleRoutes.forEach(({ path, route }) => router.use(path, route));
