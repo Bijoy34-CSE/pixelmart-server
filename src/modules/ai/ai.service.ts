@@ -200,7 +200,7 @@ const recommend = async (query: string) => {
   const cards = await Product.find({ _id: { $in: result.picks.map((p) => p.id) }, status: "approved" })
     .select(CARD_FIELDS)
     .populate("category", "name slug")
-    .populate("seller", "name image")
+    .populate("seller", "name image sellerVerification.status")
     .lean();
 
   const products = result.picks

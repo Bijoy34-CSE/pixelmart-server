@@ -71,7 +71,7 @@ const getPublicProducts = async (query: ProductQuery) => {
       .skip(skip)
       .limit(query.limit)
       .populate("category", "name slug")
-      .populate("seller", "name image")
+      .populate("seller", "name image sellerVerification.status")
       .lean(),
     Product.countDocuments(filter),
   ]);
@@ -93,7 +93,7 @@ const getFeaturedProducts = () =>
     .sort({ averageRating: -1, reviewCount: -1, createdAt: -1 })
     .limit(6)
     .populate("category", "name slug")
-    .populate("seller", "name image")
+    .populate("seller", "name image sellerVerification.status")
     .lean();
 
 // best sellers first; ties fall back to rating and then newest
@@ -103,13 +103,13 @@ const getTrendingProducts = () =>
     .sort({ totalSales: -1, averageRating: -1, createdAt: -1 })
     .limit(4)
     .populate("category", "name slug")
-    .populate("seller", "name image")
+    .populate("seller", "name image sellerVerification.status")
     .lean();
 
 const getProductBySlug = async (slug: string) => {
   const product = await Product.findOne({ slug, status: "approved" })
     .populate("category", "name slug")
-    .populate("seller", "name image bio createdAt")
+    .populate("seller", "name image bio createdAt sellerVerification.status")
     .lean();
 
   if (!product) throw new AppError(404, "Product not found");
@@ -129,7 +129,7 @@ const getRelatedProducts = async (slug: string) => {
     .sort({ totalSales: -1, createdAt: -1 })
     .limit(4)
     .populate("category", "name slug")
-    .populate("seller", "name image")
+    .populate("seller", "name image sellerVerification.status")
     .lean();
 
   if (related.length < 4) {
@@ -141,7 +141,7 @@ const getRelatedProducts = async (slug: string) => {
       .sort({ createdAt: -1 })
       .limit(4 - related.length)
       .populate("category", "name slug")
-      .populate("seller", "name image")
+      .populate("seller", "name image sellerVerification.status")
       .lean();
     related.push(...extra);
   }

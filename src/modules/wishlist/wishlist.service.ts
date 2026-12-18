@@ -23,7 +23,7 @@ const getWishlist = async (userId: string) => {
   const products = await Product.find({ _id: { $in: ids }, status: "approved" })
     .select(CARD_FIELDS)
     .populate("category", "name slug")
-    .populate("seller", "name image")
+    .populate("seller", "name image sellerVerification.status")
     .lean();
 
   // newest saved first

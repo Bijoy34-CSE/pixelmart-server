@@ -20,7 +20,7 @@ const compare = async (req: Request, res: Response) => {
   const products = await Product.find({ _id: { $in: ids }, status: "approved" })
     .select(FIELDS)
     .populate("category", "name slug")
-    .populate("seller", "name image")
+    .populate("seller", "name image sellerVerification.status")
     .lean();
 
   // keep the order the shopper picked, and send counts instead of whole arrays

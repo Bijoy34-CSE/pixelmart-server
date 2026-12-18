@@ -101,7 +101,7 @@ const getPublicProfile = async (sellerId: string) => {
       .select(CARD_FIELDS)
       .sort({ totalSales: -1, createdAt: -1 })
       .populate("category", "name slug")
-      .populate("seller", "name image")
+      .populate("seller", "name image sellerVerification.status")
       .lean(),
     Product.aggregate([
       { $match: { seller, status: "approved" } },

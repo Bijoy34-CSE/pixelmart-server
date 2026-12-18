@@ -4,6 +4,7 @@ export const USER_ROLES = ["admin", "seller", "buyer"] as const;
 export const USER_STATUSES = ["active", "blocked"] as const;
 export const APPLICATION_STATUSES = ["pending", "approved", "rejected"] as const;
 export const COUPON_TYPES = ["percent", "fixed"] as const;
+export const VERIFICATION_STATUSES = ["pending", "verified", "rejected"] as const;
 
 // seller applications live on the user, so the six-collection design stays intact
 const sellerApplicationSchema = new Schema(
@@ -36,6 +37,19 @@ const couponSchema = new Schema(
   { _id: false }
 );
 
+// the verified badge: an established seller asks, an admin checks their work and decides
+const sellerVerificationSchema = new Schema(
+  {
+    status: { type: String, enum: VERIFICATION_STATUSES },
+    portfolioUrl: String,
+    note: String,
+    rejectionReason: String,
+    submittedAt: Date,
+    reviewedAt: Date,
+  },
+  { _id: false }
+);
+
 const userSchema = new Schema(
   {
     name: { type: String, required: true },
@@ -48,6 +62,7 @@ const userSchema = new Schema(
     // embedded for the same reason; product ids, newest saved item last
     wishlist: { type: [{ type: Schema.Types.ObjectId, ref: "Product" }], default: [] },
     sellerApplication: sellerApplicationSchema,
+    sellerVerification: sellerVerificationSchema,
     coupons: { type: [couponSchema], default: undefined },
     createdAt: Date,
     updatedAt: Date,
@@ -63,6 +78,7 @@ const userSchema = new Schema(
 userSchema.index({ role: 1 });
 userSchema.index({ status: 1 });
 userSchema.index({ "sellerApplication.status": 1, "sellerApplication.submittedAt": -1 });
+userSchema.index({ "sellerVerification.status": 1, "sellerVerification.submittedAt": -1 });
 // checkout looks a code up across every seller, so this keeps it a single index hit
 userSchema.index({ "coupons.code": 1 });
 
