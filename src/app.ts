@@ -8,7 +8,7 @@ import { globalErrorHandler } from "./middlewares/globalErrorHandler";
 import { PaymentController } from "./modules/payment/payment.controller";
 
 const app = express();
-
+app.set("trust proxy", 1); // vercel sits in front, so read the real client ip for rate limiting
 app.use(cors({ origin: config.clientUrls, credentials: true }));
 
 // stripe signs the raw body, so this route must run before express.json() parses it

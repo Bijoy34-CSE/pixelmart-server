@@ -25,4 +25,7 @@ export const config = {
   supabaseUrl: requireEnv("SUPABASE_URL"),
   supabaseServiceKey: requireEnv("SUPABASE_SERVICE_KEY"),
   supabaseBucket: process.env.SUPABASE_BUCKET || "product-files",
+    // optional: without a key the recommender falls back to keyword matching
+  geminiApiKey: process.env.GEMINI_API_KEY ?? "",
+  geminiModel: process.env.GEMINI_MODEL ?? "gemini-3.5-flash-lite",
 };
