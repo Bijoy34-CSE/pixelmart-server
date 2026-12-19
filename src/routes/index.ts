@@ -11,6 +11,7 @@ import { AiRoutes } from "../modules/ai/ai.routes";
 import { WishlistRoutes } from "../modules/wishlist/wishlist.routes";
 import { CouponRoutes } from "../modules/coupon/coupon.routes";
 import { VerificationRoutes } from "../modules/verification/verification.routes";
+import { NotificationRoutes } from "../modules/notification/notification.routes";
 
 const router = Router();
 
@@ -27,6 +28,7 @@ const moduleRoutes: { path: string; route: Router }[] = [
   { path: "/wishlist", route: WishlistRoutes },
   { path: "/coupons", route: CouponRoutes },
   { path: "/verification", route: VerificationRoutes },
+  { path: "/notifications", route: NotificationRoutes },
 ];
 
 moduleRoutes.forEach(({ path, route }) => router.use(path, route));

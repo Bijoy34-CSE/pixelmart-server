@@ -64,6 +64,8 @@ const userSchema = new Schema(
     sellerApplication: sellerApplicationSchema,
     sellerVerification: sellerVerificationSchema,
     coupons: { type: [couponSchema], default: undefined },
+    // product updates a buyer's items shipped before this moment count as read
+    notificationsReadAt: Date,
     createdAt: Date,
     updatedAt: Date,
   },
